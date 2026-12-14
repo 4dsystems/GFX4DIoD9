@@ -183,7 +183,21 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266HTTPClient.h>
 #include <WiFiClientSecure.h>
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+
+// Select the API set used by ESP8266 core 3.x (SD.begin() taking a frequency,
+// HTTPClient::begin() requiring a WiFiClient).
+// ARDUINO_ESP8266_GIT_VER is a commit hash, not an ordered version number: core
+// 3.1.2 (0x210897ef) compares lower than 2.7.4 (0x2843a5ac). So also check the
+// major version, and the compiler (GCC 10+ on 3.x, 4.8 on 2.x) because
+// ARDUINO_ESP8266_MAJOR can be missing or 0, e.g. in git checkouts of the core.
+// The hash test is kept only so that other cores keep the API they used before.
+#if (ARDUINO_ESP8266_MAJOR >= 3) || (__GNUC__ >= 10) || (ARDUINO_ESP8266_GIT_VER > 0x2843a5ac)
+#define GFX4D_ESP8266_NEW_API 1
+#else
+#define GFX4D_ESP8266_NEW_API 0
+#endif
+
+#if GFX4D_ESP8266_NEW_API
 #include <WiFiClientSecureBearSSL.h>
 #endif
 //#include "SdFat.h"
@@ -302,7 +316,7 @@ void GFX4dIoD9::begin()
   Cls(0);
   Orientation(0);
 #ifndef USE_FS
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
   if (SD.begin(5, SD_SCK_MHZ(79)))
     //if(SD.begin(SD_CONFIG))
 #else
@@ -1274,14 +1288,14 @@ void GFX4dIoD9::ImageWifi(boolean local, String Address, uint16_t port, String h
     newLine(lastfsh, textsizeht, 0);
   }
   HTTPClient http;
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
   WiFiClient client;
 #endif
   if (local)
   {
     if (sha1 == "")
     {
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
       if (!http.begin(client, Address, port, hfile)) return;
 #else
       if (!http.begin(Address, port, hfile)) return;
@@ -1290,7 +1304,7 @@ void GFX4dIoD9::ImageWifi(boolean local, String Address, uint16_t port, String h
     else
     {
 #ifndef ESP32
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
       std::unique_ptr<BearSSL::WiFiClientSecure>client(new BearSSL::WiFiClientSecure);
       if (sha1 == "INSECURE")
       {
@@ -1311,7 +1325,7 @@ void GFX4dIoD9::ImageWifi(boolean local, String Address, uint16_t port, String h
   {
     if (sha1 == "")
     {
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
       if (!http.begin(client, Address)) return;
 #else
       if (!http.begin(Address)) return;
@@ -1320,7 +1334,7 @@ void GFX4dIoD9::ImageWifi(boolean local, String Address, uint16_t port, String h
     else
     {
 #ifndef ESP32
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
       std::unique_ptr<BearSSL::WiFiClientSecure>client(new BearSSL::WiFiClientSecure);
       if (sha1 == "INSECURE")
       {
@@ -2511,13 +2525,15 @@ void GFX4dIoD9::WrGRAMs8(uint8_t *data, uint16_t l, byte mul)
 #ifndef ESP32
       if (l >= 4)
       {
-        tdw = (*data++ << 24) + (*data++ << 16) + (*data++ << 8) + *data++;
+        tdw = ((uint32_t)data[0] << 24) | ((uint32_t)data[1] << 16) | ((uint32_t)data[2] << 8) | data[3];
+        data += 4;
         l -= 4;
         SPI.write32(tdw);
       }
       else
       {
-        tdy = (*data++ << 8) + *data++;
+        tdy = (data[0] << 8) | data[1];
+        data += 2;
         l -= 2;
         SPI.write16(tdy);
       }
@@ -2530,7 +2546,8 @@ void GFX4dIoD9::WrGRAMs8(uint8_t *data, uint16_t l, byte mul)
     {
       if (l >= 2)
       {
-        tdw = (RGB3322565[*data++] << 16) + RGB3322565[*data++];
+        tdw = ((uint32_t)RGB3322565[data[0]] << 16) | RGB3322565[data[1]];
+        data += 2;
         l -= 2;
         SPI.write32(tdw);
       }
@@ -3657,12 +3674,12 @@ void GFX4dIoD9::Download(String Address, uint16_t port, String hfile, String Fna
   fs::File Dwnload;
 #endif
   HTTPClient http;
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
   WiFiClient client;
 #endif
   if (port > 0)
   {
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
     http.begin(client, Address, port, hfile);
 #else
     http.begin(Address, port, hfile);
@@ -3672,7 +3689,7 @@ void GFX4dIoD9::Download(String Address, uint16_t port, String hfile, String Fna
   {
     if (sha1 == "")
     {
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
       http.begin(client, Address);
 #else
       http.begin(Address);
@@ -3681,7 +3698,7 @@ void GFX4dIoD9::Download(String Address, uint16_t port, String hfile, String Fna
     else
     {
 #ifndef ESP32
-#if ARDUINO_ESP8266_GIT_VER > 0x2843a5ac
+#if GFX4D_ESP8266_NEW_API
       std::unique_ptr<BearSSL::WiFiClientSecure>client(new BearSSL::WiFiClientSecure);
       if (sha1 == "INSECURE")
       {
@@ -3999,7 +4016,8 @@ void GFX4dIoD9::WrGRAMs16232(uint16_t *data, uint16_t l)
   digitalWrite(_cs, LOW);
   while (l)
   {
-    tdw = (*data++ << 16) + *data++;
+    tdw = ((uint32_t)data[0] << 16) | data[1];
+    data += 2;
     l -= 2;
     SPI.write32(tdw);
   }
@@ -4013,7 +4031,8 @@ void GFX4dIoD9::WrGRAMs16232NT(uint16_t *data, uint16_t l)
   uint32_t tdw;
   while (l)
   {
-    tdw = (*data++ << 16) + *data++;
+    tdw = ((uint32_t)data[0] << 16) | data[1];
+    data += 2;
     l -= 2;
     SPI.write32(tdw);
   }
@@ -4102,6 +4121,7 @@ uint16_t GFX4dIoD9::GetSliderValue(uint16_t ui, uint8_t axis, uint16_t uiv, uint
       wpos = (gciobjframes[ui] - 1) - (gciobjframes[ui] - 1) * wpos / (wsiz - maxg) ;    // max-min - (max-min) * posn / (height-17)
     return wpos;
   }
+  return 0;
 }
 
 int GFX4dIoD9::DecodeKeypad(int kpad, int kpress, byte *kbks, int8_t *kbck)
