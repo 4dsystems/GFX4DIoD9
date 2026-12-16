@@ -1,12 +1,12 @@
-![image](http://www.4dsystems.com.au/downloads/4DLogo.png)
 # GFX4dIoD9
-============================================================================
 
 Graphics Library for the IoD-09TH and IoD-09SM by 4D Systems
 
 The ESP8266 Core is required to be installed for WiFi functionality of the IoD-09 Range.
 
 This GFX4dIoD9 library provides the graphical aspects to the IoD-09.
+
+The current latest version `v1.1.0` has been reported to work with Arduino core `v3.1.2` as per [PR #4](https://github.com/4dsystems/GFX4DIoD9/pull/4)
 
 ## Installing of the ESP8266 Core with Boards Manager - NOTE Not Maintained by 4D Systems
 
@@ -20,7 +20,7 @@ Arduino allows installation of third-party platform packages using Boards Manage
 
 ## Installation of this GFX4dIoD9 Library
 
-Library folder should be placed in the ```C:\Users\(User name)\My Documents\Arduino\Libraries\``` folder, or equivalent. (restart the IDE if already open).
+Library folder should be placed in the ```C:\Users\%USERNAME%\Documents\Arduino\libraries``` folder, or equivalent. (restart the IDE if already open).
 
 For more information on the installation, please refer to [Installing Additional Arduino Libraries](http://arduino.cc/en/Guide/Libraries)
 
